@@ -34,6 +34,25 @@ CREATE TABLE IF NOT EXISTS instructions (
     UNIQUE (batch_id, signature_no),  -- 一帖只发一张
     UNIQUE (batch_id, sheet_no)       -- 一张纸只发给一帖
 );
+
+-- 机上补印趟单：一趟只用一块版，同批至多一趟待确认
+CREATE TABLE IF NOT EXISTS print_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch_id INTEGER NOT NULL REFERENCES batches(id),
+    request_no TEXT NOT NULL,          -- 请求号（机长指定，同批唯一）
+    plate TEXT NOT NULL,               -- 本趟所用版号
+    press_plate TEXT NOT NULL,         -- 签发时机上当前版号
+    faces TEXT NOT NULL,               -- JSON: [{sheet_no, signature_no, side, plate, blank_origin}]
+    total_plate_changes INTEGER NOT NULL,  -- 按签发时状态算出的预计总换版次数
+    status TEXT NOT NULL DEFAULT 'pending',  -- pending / confirmed
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    confirmed_at TEXT,
+    UNIQUE (batch_id, request_no)
+);
+
+-- 同批至多一趟待确认：仅 pending 行参与唯一索引
+CREATE UNIQUE INDEX IF NOT EXISTS idx_print_runs_one_pending
+    ON print_runs (batch_id) WHERE status = 'pending';
 """
 
 

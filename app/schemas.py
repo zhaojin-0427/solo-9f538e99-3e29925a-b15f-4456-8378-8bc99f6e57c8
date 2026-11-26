@@ -64,3 +64,48 @@ class BatchOut(BaseModel):
     created_at: str
     signature_count: int
     sheet_count: int
+
+
+# ---------- 机上补印趟单 ----------
+
+
+class RunIn(BaseModel):
+    request_no: str = Field(min_length=1, max_length=64, description="请求号", examples=["REQ-001"])
+    current_plate: str = Field(
+        min_length=1, max_length=64, description="机上当前版号", examples=["A-01"]
+    )
+
+    _strip_fields = field_validator("request_no", "current_plate", mode="before")(_strip)
+
+
+class RunFace(BaseModel):
+    sheet_no: str = Field(description="纸号")
+    signature_no: str = Field(description="帖号")
+    side: str = Field(description="待印面：正面 / 反面")
+    plate: str = Field(description="版号")
+
+
+class RunOut(BaseModel):
+    run_id: int = Field(description="单号")
+    batch_id: int
+    request_no: str = Field(description="请求号")
+    sheet_no: str | None = Field(
+        default=None, description="纸号；多面同趟时为空，请见 faces"
+    )
+    faces: list[RunFace] = Field(description="本趟待印面清单（一趟一块版）")
+    plate: str = Field(description="本趟版号")
+    press_plate: str = Field(description="签发时机上当前版号")
+    total_plate_changes: int = Field(description="预计总换版次数（按签发时状态）")
+    status: str = Field(description="pending / confirmed")
+    replayed: bool = Field(description="true 表示同一请求号重领，返回的是原单")
+    created_at: str
+    confirmed_at: str | None = None
+
+
+class RunConfirmOut(BaseModel):
+    run_id: int
+    batch_id: int
+    request_no: str
+    status: str = Field(description="confirmed")
+    already_confirmed: bool = Field(description="true 表示重复确认，只记一次")
+    confirmed_at: str
